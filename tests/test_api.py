@@ -19,7 +19,6 @@ from custom_components.urban_solar_energy.api import (
     UrbanSolarClient,
 )
 
-
 # Load test fixtures
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 

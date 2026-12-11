@@ -5,11 +5,15 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
+from custom_components.urban_solar_energy import (
+    PLATFORMS,
+    async_setup_entry,
+    async_unload_entry,
+)
 from custom_components.urban_solar_energy.api import (
     UrbanSolarApiError,
     UrbanSolarClient,
@@ -20,8 +24,6 @@ from custom_components.urban_solar_energy.const import (
     CONF_PDL,
     DOMAIN,
 )
-from custom_components.urban_solar_energy import PLATFORMS
-from custom_components.urban_solar_energy import async_setup_entry, async_unload_entry
 
 
 @pytest.fixture
@@ -68,7 +70,7 @@ def mock_coordinator(mock_hass, mock_entry, mock_client):
 class TestAsyncSetupEntry:
     """Tests for async_setup_entry function."""
 
-    @patch("custom_components.urban_solar_energy.async_get_clientsession")
+    @patch("custom_components.urban_solar_energy.async_create_clientsession")
     @patch("custom_components.urban_solar_energy.UrbanSolarDataUpdateCoordinator")
     async def test_async_setup_entry_success(
         self, mock_coordinator_class, mock_get_session, mock_hass, mock_entry
@@ -105,7 +107,7 @@ class TestAsyncSetupEntry:
         # Verify platforms were forwarded
         mock_hass.config_entries.async_forward_entry_setups.assert_called_once()
 
-    @patch("custom_components.urban_solar_energy.async_get_clientsession")
+    @patch("custom_components.urban_solar_energy.async_create_clientsession")
     @patch("custom_components.urban_solar_energy.UrbanSolarDataUpdateCoordinator")
     async def test_async_setup_entry_api_error(
         self, mock_coordinator_class, mock_get_session, mock_hass, mock_entry
@@ -125,7 +127,7 @@ class TestAsyncSetupEntry:
         with pytest.raises(ConfigEntryNotReady):
             await async_setup_entry(mock_hass, mock_entry)
 
-    @patch("custom_components.urban_solar_energy.async_get_clientsession")
+    @patch("custom_components.urban_solar_energy.async_create_clientsession")
     @patch("custom_components.urban_solar_energy.UrbanSolarDataUpdateCoordinator")
     async def test_async_setup_entry_platforms_forwarded(
         self, mock_coordinator_class, mock_get_session, mock_hass, mock_entry
@@ -151,7 +153,7 @@ class TestAsyncSetupEntry:
         assert call_args[0][1] == PLATFORMS
 
     @patch("custom_components.urban_solar_energy._LOGGER")
-    @patch("custom_components.urban_solar_energy.async_get_clientsession")
+    @patch("custom_components.urban_solar_energy.async_create_clientsession")
     @patch("custom_components.urban_solar_energy.UrbanSolarDataUpdateCoordinator")
     async def test_async_setup_entry_logging(
         self, mock_coordinator_class, mock_get_session, mock_logger, mock_hass, mock_entry

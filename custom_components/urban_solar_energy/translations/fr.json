@@ -9,14 +9,23 @@
           "password": "Mot de passe",
           "pdl": "Numéro de PDL"
         }
+      },
+      "reauth_confirm": {
+        "title": "Se réauthentifier auprès d'Urban Solar",
+        "description": "Le mot de passe de votre compte Urban Solar n'est plus valide. Veuillez saisir le nouveau mot de passe.",
+        "data": {
+          "password": "Mot de passe"
+        }
       }
     },
     "error": {
       "cannot_connect": "Impossible de se connecter à Urban Solar",
-      "invalid_auth": "Adresse e-mail, mot de passe ou PDL invalide"
+      "invalid_auth": "Adresse e-mail, mot de passe ou PDL invalide",
+      "unknown": "Erreur inattendue"
     },
     "abort": {
-      "already_configured": "Ce PDL est déjà configuré"
+      "already_configured": "Ce PDL est déjà configuré",
+      "reauth_successful": "La réauthentification a réussi"
     }
   }
 }

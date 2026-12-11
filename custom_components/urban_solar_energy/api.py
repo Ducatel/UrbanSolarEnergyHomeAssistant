@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import logging
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 from urllib.parse import quote
 from uuid import uuid4
@@ -282,7 +282,7 @@ class UrbanSolarClient:
         )
 
         return {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "monthly": monthly,
             "current_month": monthly[-1] if monthly else None,
             "total": {

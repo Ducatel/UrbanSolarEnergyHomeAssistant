@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
-
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorStateClass,
@@ -240,23 +239,17 @@ class TestUrbanSolarSensorNativeValue:
         """Test that exceptions in native_value return None."""
         # Create a coordinator that raises an exception when accessing data
         mock_coordinator = MagicMock()
-        # Mock the data property to raise an exception
-        mock_coordinator.data = MagicMock(side_effect=Exception("Test error"))
+        # Mock the data property to raise on access
+        type(mock_coordinator).data = PropertyMock(
+            side_effect=Exception("Test error")
+        )
         
         desc = next(d for d in DESCRIPTIONS if d.key == "total_production")
         sensor = UrbanSolarSensor(mock_coordinator, mock_entry, desc)
         
         # The native_value should handle the exception and return None
-        result = sensor.native_value
-        # Since the mock raises an exception, it will be caught and None returned
-        # But the mock itself is returned, so we need to check differently
-        # Let's just verify the sensor can handle exceptions gracefully
-        try:
-            # Try to access the value
-            _ = sensor.native_value
-        except Exception:
-            # If it raises, that's also acceptable behavior
-            pass
+        # (a sensor must never raise when rendering its value)
+        assert sensor.native_value is None
 
 
 class TestUrbanSolarSensorExtraStateAttributes:

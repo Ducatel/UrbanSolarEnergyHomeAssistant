@@ -10,9 +10,8 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import UrbanSolarApiError, UrbanSolarAuthenticationError, UrbanSolarClient
 from .const import CONF_EMAIL, CONF_PASSWORD, CONF_PDL, DOMAIN
@@ -32,6 +31,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """
 
     VERSION = 1  # Increment this if you make breaking changes to the config flow
+
+    def __init__(self) -> None:
+        """Initialize the configuration flow."""
+        # Entry being re-authenticated (set in async_step_reauth)
+        self._reauth_entry: config_entries.ConfigEntry | None = None
 
     def _schema(self, defaults: dict[str, Any] | None = None) -> vol.Schema:
         """Create a configuration schema for the Urban Solar integration.
@@ -87,7 +91,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except UrbanSolarApiError as e:
                 _LOGGER.error("API error during validation: %s", e)
                 errors["base"] = "cannot_connect"  # Show "Cannot connect" error in the form
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 -- last-resort fallback to show the "unknown" error
                 _LOGGER.error("Unexpected error during validation: %s", e)
                 errors["base"] = "unknown"  # Show generic error in the form
             else:
@@ -105,9 +109,70 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.debug("Showing form with errors: %s", errors)
         # Show the configuration form (with errors if any)
         return self.async_show_form(
-            step_id="user", 
-            data_schema=self._schema(user_input), 
+            step_id="user",
+            data_schema=self._schema(user_input),
             errors=errors
+        )
+
+    async def async_step_reauth(
+        self, entry_data: dict[str, Any]
+    ) -> config_entries.ConfigFlowResult:
+        """Handle a re-authentication request for an existing entry.
+
+        This step is started by Home Assistant when the coordinator raises
+        ConfigEntryAuthFailed (e.g. the password was changed on the portal).
+
+        Args:
+            entry_data: Data of the config entry that needs re-authentication.
+
+        Returns:
+            ConfigFlowResult: Result pointing to the reauth_confirm step.
+        """
+        self._reauth_entry = self.hass.config_entries.async_get_entry(
+            self.context["entry_id"]
+        )
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Ask for the new password, validate it and update the entry.
+
+        Args:
+            user_input: Dictionary containing the new password submitted by the user.
+
+        Returns:
+            ConfigFlowResult: The reauth form (with errors if any), or an abort
+            result updating and reloading the entry on success.
+        """
+        errors: dict[str, str] = {}
+
+        if user_input is not None and self._reauth_entry is not None:
+            new_data = {**self._reauth_entry.data, CONF_PASSWORD: user_input[CONF_PASSWORD]}
+            try:
+                await self._async_validate_input(new_data)
+            except UrbanSolarAuthenticationError as e:
+                _LOGGER.error("Re-authentication failed: %s", e)
+                errors["base"] = "invalid_auth"
+            except UrbanSolarApiError as e:
+                _LOGGER.error("API error during re-authentication: %s", e)
+                errors["base"] = "cannot_connect"
+            except Exception as e:  # noqa: BLE001 -- last-resort fallback to show the "unknown" error
+                _LOGGER.error("Unexpected error during re-authentication: %s", e)
+                errors["base"] = "unknown"
+            else:
+                _LOGGER.debug(
+                    "Re-authentication successful, updating entry %s",
+                    self._reauth_entry.entry_id,
+                )
+                return await self.async_update_reload_and_abort(
+                    self._reauth_entry, data=new_data
+                )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            errors=errors,
         )
 
     async def _async_validate_input(self, data: dict[str, Any]) -> None:
@@ -120,12 +185,17 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             UrbanSolarAuthenticationError: If credentials are invalid.
             UrbanSolarApiError: If there is an API error (e.g., network issue).
         """
-        # Create a temporary client to test the credentials
-        client = UrbanSolarClient(
-            async_get_clientsession(self.hass),
-            data[CONF_EMAIL],
-            data[CONF_PASSWORD],
-            data[CONF_PDL],
-        )
-        # Fetch data to validate the credentials (will raise an exception if invalid)
-        await client.async_fetch()
+        # The login relies on a session cookie, so use a dedicated session for
+        # validation and close it again afterwards.
+        session = async_create_clientsession(self.hass)
+        try:
+            client = UrbanSolarClient(
+                session,
+                data[CONF_EMAIL],
+                data[CONF_PASSWORD],
+                data[CONF_PDL],
+            )
+            # Fetch data to validate the credentials (will raise an exception if invalid)
+            await client.async_fetch()
+        finally:
+            await session.close()

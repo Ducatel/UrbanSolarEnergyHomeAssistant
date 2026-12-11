@@ -245,6 +245,17 @@ This integration is **unofficial** and not affiliated with Urban Solar Energy. I
 
 ---
 
+
+## Proudly built with Mistral AI Vibe 🧡
+
+This project was **proudly developed with the help of
+[Mistral AI Vibe](https://mistral.ai)** the coding agent did the heavy lifting while the human
+steered the ship.
+
+If you enjoy this project and would like to **sponsor its journey**, the author would
+be absolutely delighted! Your support keeps the commits coming and the adventures
+going. 💛
+
 ## Support
 
 - **Issues:** [GitHub Issues](https://github.com/Ducatel/UrbanSolarEnergyHomeAssistant/issues)

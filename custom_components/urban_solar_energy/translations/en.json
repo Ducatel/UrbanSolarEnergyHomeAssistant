@@ -1,0 +1,31 @@
+{
+  "title": "Urban Solar",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Urban Solar",
+        "data": {
+          "email": "Email address",
+          "password": "Password",
+          "pdl": "PDL number"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Urban Solar",
+        "description": "The password for your Urban Solar account is no longer valid. Please enter the new password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to Urban Solar",
+      "invalid_auth": "Invalid email address, password, or PDL",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This PDL is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  }
+}

@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
 from .api import UrbanSolarApiError, UrbanSolarClient
 from .const import CONF_EMAIL, CONF_PASSWORD, CONF_PDL, DOMAIN
@@ -40,9 +40,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """
     _LOGGER.debug("Starting async_setup_entry for Urban Solar (entry_id: %s)", entry.entry_id)
     
-    # Initialize the API client with user credentials
+    # Initialize the API client with user credentials.
+    # The login relies on a session cookie, so each config entry gets its own
+    # client session instead of Home Assistant's shared one.
     client = UrbanSolarClient(
-        async_get_clientsession(hass),
+        async_create_clientsession(hass),
         entry.data[CONF_EMAIL],
         entry.data[CONF_PASSWORD],
         entry.data[CONF_PDL],

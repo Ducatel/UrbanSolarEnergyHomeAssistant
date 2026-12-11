@@ -12,9 +12,7 @@ It includes sensors for:
 from __future__ import annotations
 
 import logging
-
-from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -221,7 +219,7 @@ class UrbanSolarSensor(CoordinatorEntity[UrbanSolarDataUpdateCoordinator], Senso
             
             # Fallback for unknown keys
             return None
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 -- a sensor must never crash the state machine
             _LOGGER.error("Error calculating native_value for sensor %s: %s", self.unique_id, e)
             return None
 

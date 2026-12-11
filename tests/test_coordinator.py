@@ -5,7 +5,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -16,10 +15,10 @@ from custom_components.urban_solar_energy.api import (
     UrbanSolarAuthenticationError,
     UrbanSolarClient,
 )
+from custom_components.urban_solar_energy.const import DOMAIN, UPDATE_INTERVAL
 from custom_components.urban_solar_energy.coordinator import (
     UrbanSolarDataUpdateCoordinator,
 )
-from custom_components.urban_solar_energy.const import DOMAIN, UPDATE_INTERVAL
 
 
 @pytest.fixture
