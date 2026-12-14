@@ -12,6 +12,11 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .api import UrbanSolarApiError, UrbanSolarAuthenticationError, UrbanSolarClient
 from .const import CONF_EMAIL, CONF_PASSWORD, CONF_PDL, DOMAIN
@@ -51,8 +56,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {
                 # Email field (required)
                 vol.Required(CONF_EMAIL, default=defaults.get(CONF_EMAIL, "")): str,
-                # Password field (required)
-                vol.Required(CONF_PASSWORD, default=defaults.get(CONF_PASSWORD, "")): str,
+                # Password field (required, masked input)
+                vol.Required(CONF_PASSWORD, default=defaults.get(CONF_PASSWORD, "")): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
                 # PDL (Point of Delivery) field (required)
                 vol.Required(CONF_PDL, default=defaults.get(CONF_PDL, "")): str,
             }
@@ -171,7 +178,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PASSWORD): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    )
+                }
+            ),
             errors=errors,
         )
 
