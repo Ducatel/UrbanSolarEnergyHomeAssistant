@@ -25,13 +25,12 @@ This integration allows you to monitor your photovoltaic production and resale d
 
 ### Option 1: Using HACS (Recommended)
 
-1. **Publish this repository to GitHub** (if not already done).
-2. In Home Assistant, go to **HACS > Integrations > + (Add) > Custom repositories**.
-3. Add the repository URL as a **Custom Repository** of type **Integration**.
-4. Search for and install **Urban Solar** from HACS.
-5. Restart Home Assistant.
-6. Go to **Settings > Devices & Services > Add Integration** and select **Urban Solar**.
-7. Enter your **email**, **password**, and **PDL (Point of Delivery)** when prompted.
+1. In Home Assistant, go to **HACS > Integrations > + (Add) > Custom repositories**.
+2. Add the repository URL as a **Custom Repository** of type **Integration**.
+3. Search for and install **Urban Solar** from HACS.
+4. Restart Home Assistant.
+5. Go to **Settings > Devices & Services > Add Integration** and select **Urban Solar**.
+6. Enter your **email**, **password**, and **PDL (Point of Delivery)** when prompted.
 
 ### Option 2: Manual Installation
 
@@ -53,7 +52,7 @@ The integration requires the following information during setup:
 | **PDL**     | Your **Point of Delivery** (PDL) identifier (found in your Urban Solar account or bills). | `0123456789` |
 
 > **⚠️ Security Note:**
-> - Credentials are **stored securely** in Home Assistant's configuration entries (encrypted).
+> - Credentials are **stored** in Home Assistant's configuration entries.
 > - They are **never logged** or exposed in the integration's code.
 > - They are **only used** to authenticate with the Urban Solar API.
 

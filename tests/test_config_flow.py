@@ -23,9 +23,9 @@ from custom_components.urban_solar_energy.const import (
 MODULE = "custom_components.urban_solar_energy.config_flow"
 
 def _mock_session():
-    """Create a mock aiohttp session with an awaitable close."""
+    """Create a mock aiohttp session with a detach method (HA manages cleanup)."""
     session = MagicMock()
-    session.close = AsyncMock()
+    session.detach = MagicMock()
     return session
 
 
@@ -83,10 +83,10 @@ class TestUserFlow:
         assert result["title"] == f"Urban Solar ({USER_INPUT[CONF_PDL]})"
         assert result["data"] == USER_INPUT
 
-        # A dedicated temporary session must be created and closed again
-        mock_create_session.assert_called_once_with(mock_hass)
+        # A dedicated temporary session must be created and detached again
+        mock_create_session.assert_called_once_with(mock_hass, auto_cleanup=False)
         client_class.return_value.async_fetch.assert_awaited_once()
-        mock_create_session.return_value.close.assert_awaited_once()
+        mock_create_session.return_value.detach.assert_called_once()
 
     async def test_user_flow_invalid_auth_shows_form(self, mock_hass, flow):
         """Test that invalid credentials redisplays the form with an error."""
@@ -118,8 +118,8 @@ class TestUserFlow:
         assert result["type"] == FlowResultType.FORM
         assert result["errors"] == {"base": "cannot_connect"}
 
-    async def test_user_flow_closes_session_on_error(self, mock_hass, flow):
-        """Test that the temporary session is closed even when validation fails."""
+    async def test_user_flow_detaches_session_on_error(self, mock_hass, flow):
+        """Test that the temporary session is detached even when validation fails."""
         client_class = _mock_client_class(UrbanSolarAuthenticationError("bad"))
 
         with (
@@ -130,7 +130,7 @@ class TestUserFlow:
         ):
             await flow.async_step_user(USER_INPUT)
 
-        mock_create_session.return_value.close.assert_awaited_once()
+        mock_create_session.return_value.detach.assert_called_once()
 
 
 class TestReauthFlow:
@@ -162,7 +162,9 @@ class TestReauthFlow:
     async def test_reauth_success_updates_entry(self, mock_hass, flow):
         """Test that a valid new password updates and reloads the entry."""
         entry = self._start_reauth(mock_hass, flow)
-        update_reload_abort = AsyncMock(
+        # async_update_reload_and_abort is a regular callback, not a coroutine:
+        # it must be mocked with MagicMock and called (not awaited).
+        update_reload_abort = MagicMock(
             return_value=config_entries.ConfigFlowResult(
                 type=FlowResultType.ABORT,
                 flow_id="test",
@@ -184,11 +186,11 @@ class TestReauthFlow:
 
         assert result["type"] == FlowResultType.ABORT
         assert result["reason"] == "reauth_successful"
-        update_reload_abort.assert_awaited_once_with(
+        update_reload_abort.assert_called_once_with(
             entry, data={**entry.data, CONF_PASSWORD: "new_pass"}
         )
-        # The temporary session must be closed after validation
-        mock_create_session.return_value.close.assert_awaited_once()
+        # The temporary session must be detached after validation
+        mock_create_session.return_value.detach.assert_called_once()
 
     async def test_reauth_invalid_auth_shows_form(self, mock_hass, flow):
         """Test that an invalid new password redisplays the form with an error."""

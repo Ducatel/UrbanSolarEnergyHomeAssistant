@@ -172,7 +172,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     "Re-authentication successful, updating entry %s",
                     self._reauth_entry.entry_id,
                 )
-                return await self.async_update_reload_and_abort(
+                return self.async_update_reload_and_abort(
                     self._reauth_entry, data=new_data
                 )
 
@@ -199,8 +199,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             UrbanSolarApiError: If there is an API error (e.g., network issue).
         """
         # The login relies on a session cookie, so use a dedicated session for
-        # validation and close it again afterwards.
-        session = async_create_clientsession(self.hass)
+        # validation and detach it again afterwards (HA manages its own cleanup).
+        session = async_create_clientsession(self.hass, auto_cleanup=False)
         try:
             client = UrbanSolarClient(
                 session,
@@ -211,4 +211,4 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Fetch data to validate the credentials (will raise an exception if invalid)
             await client.async_fetch()
         finally:
-            await session.close()
+            session.detach()
