@@ -1,0 +1,18 @@
+# Exemple de carte Lovelace pour le statut de récupération Urban Solar.
+# Remplacez VOTRE_PDL par votre identifiant de point de livraison.
+# L'entité est créée avec le nom « Dernière mise à jour ».
+type: markdown
+content: |
+  {% set entity = 'sensor.urban_solar_VOTRE_PDL_derniere_mise_a_jour' %}
+  {% set failures = state_attr(entity, 'consecutive_failures') | int(0) %}
+  {% if states(entity) in ['unknown', 'unavailable', 'none'] %}
+  🔌 **Intégration Urban Solar indisponible.**
+  {% elif failures > 0 %}
+  ⚠️ **Récupération en échec :** {{ failures }} échec(s) consécutif(s).
+  
+  Dernier scan réussi : {{ relative_time(states(entity) | as_datetime) }}.
+  {% else %}
+  ✅ **Récupération à jour.**
+  
+  Dernier scan réussi : {{ relative_time(states(entity) | as_datetime) }}.
+  {% endif %}

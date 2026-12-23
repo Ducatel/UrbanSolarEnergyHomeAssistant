@@ -7,11 +7,13 @@ It includes sensors for:
 - Estimated total value (€)
 - Current month production (kWh)
 - Current purchase price (€/kWh)
+- Last successful update and consecutive refresh failures
 """
 
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -108,7 +110,8 @@ async def async_setup_entry(
     """Set up Urban Solar sensor entities.
     
     This function is called by Home Assistant to initialize the sensor platform
-    for this integration. It creates one sensor entity for each description in DESCRIPTIONS.
+    for this integration. It creates one sensor entity for each description in
+    DESCRIPTIONS, plus a status sensor for refresh health.
     
     Args:
         hass: Home Assistant core instance.
@@ -129,7 +132,10 @@ async def async_setup_entry(
     
     _LOGGER.debug("Creating sensor entities for %d descriptions", len(DESCRIPTIONS))
     # Create a sensor entity for each description
-    entities = [UrbanSolarSensor(coordinator, entry, description) for description in DESCRIPTIONS]
+    entities = [
+        *(UrbanSolarSensor(coordinator, entry, description) for description in DESCRIPTIONS),
+        UrbanSolarLastUpdateSensor(coordinator, entry),
+    ]
     _LOGGER.debug("Created %d sensor entities: %s", len(entities), [e.unique_id for e in entities])
     
     # Add all entities to Home Assistant
@@ -248,4 +254,61 @@ class UrbanSolarSensor(CoordinatorEntity[UrbanSolarDataUpdateCoordinator], Senso
             "monthly": self.coordinator.data["monthly"],
             # Timestamp of when the data was last fetched
             "last_updated": self.coordinator.data["generated_at"],
+        }
+
+
+class UrbanSolarLastUpdateSensor(CoordinatorEntity[UrbanSolarDataUpdateCoordinator], SensorEntity):
+    """Last successful refresh and consecutive failure count."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_name = "Dernière mise à jour"
+    _attr_has_entity_name = True
+    _attr_icon = "mdi:clock-check"
+
+    def __init__(
+        self,
+        coordinator: UrbanSolarDataUpdateCoordinator,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize the Urban Solar status sensor."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.unique_id}_last_update"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.unique_id)},
+            name=f"Urban Solar {entry.data[CONF_PDL]}",
+            manufacturer="Urban Solar Energy",
+            model="Customer portal",
+        )
+
+    @property
+    def available(self) -> bool:
+        """Keep the status sensor available when a refresh fails."""
+        return True
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the timestamp of the last successful data fetch."""
+        data = self.coordinator.data or {}
+        raw = data.get("generated_at")
+        if not raw:
+            return None
+        if isinstance(raw, datetime):
+            return raw
+        if not isinstance(raw, str):
+            return None
+        # Python does not accept the UTC ``Z`` suffix on all supported versions.
+        if raw.endswith("Z"):
+            raw = f"{raw[:-1]}+00:00"
+        try:
+            return datetime.fromisoformat(raw)
+        except ValueError:
+            _LOGGER.error("Invalid last update timestamp for sensor %s", self.unique_id)
+            return None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose refresh health for dashboards and automations."""
+        return {
+            "consecutive_failures": self.coordinator.consecutive_failures,
+            "last_update_success": self.coordinator.last_update_success,
         }

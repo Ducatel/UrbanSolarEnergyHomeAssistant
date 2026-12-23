@@ -27,5 +27,16 @@
       "already_configured": "Ce PDL est déjà configuré",
       "reauth_successful": "La réauthentification a réussi"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options Urban Solar",
+        "description": "Choisissez la fréquence de mise à jour des données.",
+        "data": {
+          "scan_interval_hours": "Période de rafraîchissement (heures)"
+        }
+      }
+    }
   }
 }

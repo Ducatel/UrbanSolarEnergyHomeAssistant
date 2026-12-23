@@ -99,6 +99,7 @@ class TestUrbanSolarDataUpdateCoordinatorAsyncUpdateData:
         
         # Verify result
         assert result == mock_data
+        assert coordinator.consecutive_failures == 0
 
     async def test_async_update_data_authentication_error(self, coordinator, mock_client):
         """Test that ConfigEntryAuthFailed is raised on authentication error."""
@@ -113,6 +114,7 @@ class TestUrbanSolarDataUpdateCoordinatorAsyncUpdateData:
         
         with pytest.raises(UpdateFailed):
             await coordinator._async_update_data()
+        assert coordinator.consecutive_failures == 1
 
     async def test_async_update_data_unexpected_error(self, coordinator, mock_client):
         """Test that UpdateFailed is raised on unexpected errors."""

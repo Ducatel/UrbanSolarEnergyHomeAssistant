@@ -11,6 +11,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -19,7 +20,16 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import UrbanSolarApiError, UrbanSolarAuthenticationError, UrbanSolarClient
-from .const import CONF_EMAIL, CONF_PASSWORD, CONF_PDL, DOMAIN
+from .const import (
+    CONF_EMAIL,
+    CONF_PASSWORD,
+    CONF_PDL,
+    CONF_SCAN_INTERVAL_HOURS,
+    DEFAULT_SCAN_INTERVAL_HOURS,
+    DOMAIN,
+    MAX_SCAN_INTERVAL_HOURS,
+    MIN_SCAN_INTERVAL_HOURS,
+)
 
 # Logger for configuration flow operations
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +46,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """
 
     VERSION = 1  # Increment this if you make breaking changes to the config flow
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> config_entries.OptionsFlow:
+        """Return the options flow for this integration."""
+        return UrbanSolarOptionsFlow()
 
     def __init__(self) -> None:
         """Initialize the configuration flow."""
@@ -212,3 +230,43 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             await client.async_fetch()
         finally:
             session.detach()
+
+
+class UrbanSolarOptionsFlow(config_entries.OptionsFlow):
+    """Options flow for the Urban Solar integration."""
+
+    @callback
+    def _schema(self) -> vol.Schema:
+        """Build the options schema with the current scan interval."""
+        current_interval = self.config_entry.options.get(
+            CONF_SCAN_INTERVAL_HOURS, DEFAULT_SCAN_INTERVAL_HOURS
+        )
+        return vol.Schema(
+            {
+                vol.Optional(
+                    CONF_SCAN_INTERVAL_HOURS,
+                    default=current_interval,
+                ): vol.All(
+                    vol.Coerce(int),
+                    vol.Range(
+                        min=MIN_SCAN_INTERVAL_HOURS,
+                        max=MAX_SCAN_INTERVAL_HOURS,
+                    ),
+                ),
+            }
+        )
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Manage the Urban Solar options."""
+        if user_input is not None:
+            options = dict(self.config_entry.options)
+            options.update(user_input)
+            return self.async_create_entry(title="", data=options)
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self._schema(),
+            errors={},
+        )

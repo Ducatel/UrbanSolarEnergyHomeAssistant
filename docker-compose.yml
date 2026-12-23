@@ -1,0 +1,15 @@
+# Docker Compose configuration for the Urban Solar Home Assistant integration.
+# The integration is bind-mounted so code changes are visible in the container.
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant-urban-solar
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Paris
+    ports:
+      - "${HA_PORT:-8123}:8123"
+    volumes:
+      - "${HA_CONFIG_PATH:-./ha-config}:/config"
+      - ./custom_components/urban_solar_energy:/config/custom_components/urban_solar_energy

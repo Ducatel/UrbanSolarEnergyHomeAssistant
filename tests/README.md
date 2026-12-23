@@ -17,6 +17,9 @@ tests/
 ├── test_api.py              # Tests for UrbanSolarClient
 ├── test_coordinator.py     # Tests for UrbanSolarDataUpdateCoordinator
 ├── test_sensor.py           # Tests for sensor entities
+├── test_status.py           # Tests for the retrieval status sensor
+├── test_button.py           # Tests for the manual refresh button
+├── test_options_flow.py     # Tests for the scan interval option
 └── test_init.py             # Tests for integration initialization
 ```
 
@@ -67,7 +70,7 @@ The tests cover the following components:
 - **Exceptions**: Custom exception classes and inheritance
 
 ### `test_coordinator.py`
-- **Coordinator initialization**: Client storage, domain, update interval
+- **Coordinator initialization**: Client storage, domain, default and configured update intervals
 - **Data update**: `_async_update_data` with success and error cases
 - **Error handling**: ConfigEntryAuthFailed, UpdateFailed exceptions
 - **Properties**: Initial state of data, last_update_success, last_update_time
@@ -83,10 +86,19 @@ The tests cover the following components:
 - **Setup function**: `async_setup_entry` with success and error cases
 - **Inheritance**: CoordinatorEntity and SensorEntity inheritance
 
+### `test_status.py`
+- **Status sensor**: Last successful timestamp, failure attributes and invalid data handling
+
+### `test_button.py`
+- **Refresh button**: Coordinator refresh request and device metadata
+
+### `test_options_flow.py`
+- **Scan interval**: Defaults, bounds, persistence, coordinator interval and reload listener
+
 ### `test_init.py`
 - **Integration setup**: `async_setup_entry` with success and error cases
 - **Integration unload**: `async_unload_entry` with success and failure cases
-- **Platform forwarding**: Sensor platform setup
+- **Platform forwarding**: Sensor and button platform setup
 - **Constants**: DOMAIN, PLATFORMS, config keys
 
 ## Fixtures

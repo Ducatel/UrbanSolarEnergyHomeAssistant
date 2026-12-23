@@ -10,7 +10,7 @@ Ce dépôt contient une **intégration personnalisée Home Assistant** pour réc
 - **Production du mois** (kWh) avec détail mensuel
 - **Prix d'achat actuel** (€/kWh)
 
-Les données sont **rafraîchies toutes les 6 heures** par défaut.
+Les données sont **rafraîchies toutes les 24 heures** par défaut.
 
 ---
 
@@ -49,7 +49,7 @@ custom_components/urban_solar/
 3. **Coordonnateur** (`coordinator.py`)
    - Centralise les appels API pour toutes les entités
    - Gère les erreurs (authentification, timeout, etc.)
-   - Intervalle de rafraîchissement : **6 heures** (`UPDATE_INTERVAL`)
+   - Intervalle de rafraîchissement : **24 heures** (`UPDATE_INTERVAL`)
 
 4. **Capteurs** (`sensor.py`)
    - 5 entités exposées dans Home Assistant :
@@ -232,8 +232,8 @@ tests/
    - Ces deux valeurs peuvent différer légèrement.
 
 3. **Fréquence de rafraîchissement** :
-   - Les données sont mises à jour toutes les 6 heures par défaut.
-   - Pour un rafraîchissement plus fréquent, modifier `UPDATE_INTERVAL` dans `const.py` (attention aux limites de l'API).
+   - Les données sont mises à jour toutes les 24 heures par défaut.
+   - Pour modifier la période, utiliser l'option `scan_interval_hours` de l'intégration (de 1 à 168 heures, attention aux limites de l'API).
 
 4. **Multi-PDL** :
    - Actuellement, une seule entrée de configuration par PDL est supportée.

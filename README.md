@@ -16,8 +16,10 @@ This integration allows you to monitor your photovoltaic production and resale d
 - **Estimated Total Value** (€) – Estimated value of all production based on historical prices.
 - **Monthly Production** (kWh) – Production for the current month, with a `monthly` attribute containing detailed history per month.
 - **Current Purchase Price** (€/kWh) – Current buyback rate for your surplus energy.
+- **Last Update** – Last successful refresh, with `consecutive_failures` and `last_update_success` attributes for monitoring.
+- **Force Update** button – Requests a refresh immediately without waiting for the next scheduled interval.
 
-**Data is automatically refreshed every 6 hours.**
+**Data is automatically refreshed every 24 hours by default. The interval is configurable from 1 to 168 hours.**
 
 ---
 
@@ -71,6 +73,13 @@ Once configured, the integration creates the following entities in Home Assistan
 | `sensor.urban_solar_<pdl>_estimated_value` | Estimated Total Value | € | Estimated value of all production. |
 | `sensor.urban_solar_<pdl>_current_month_production` | Monthly Production | kWh | Production for the current month. |
 | `sensor.urban_solar_<pdl>_current_price` | Current Purchase Price | €/kWh | Current buyback rate. |
+| `sensor.urban_solar_<pdl>_derniere_mise_a_jour` | Last Update | timestamp | Last successful refresh and retrieval health. |
+
+### Button
+
+| Entity ID (Example) | Name | Description |
+|--------------------|------|-------------|
+| `button.urban_solar_<pdl>_forcer_la_mise_a_jour` | Force Update | Forces an immediate data refresh. |
 
 ### Attributes
 
@@ -100,12 +109,24 @@ The **Monthly Production** sensor (`current_month_production`) includes the foll
 ]
 ```
 
+The **Last Update** sensor exposes:
+
+| Attribute | Description |
+|-----------|-------------|
+| `consecutive_failures` | Number of consecutive failed refreshes. |
+| `last_update_success` | Whether the latest refresh succeeded. |
+
 ---
 
 ## Data Refresh
 
-- **Default Interval:** 6 hours (configurable in `const.py`).
-- **Manual Refresh:** Restart Home Assistant or trigger a service call to `homeassistant.update_entity` for the sensor.
+- **Default Interval:** 24 hours.
+- **Configuration:** Open **Settings > Devices & Services > Urban Solar > Configure** and set **Refresh interval (hours)** from 1 to 168. Saving the option reloads the integration.
+- **Manual Refresh:** Press the **Force Update** button on the Urban Solar device, or call `button.press` on its entity.
+
+### Status card example
+
+See [`sample/card-status.yaml`](sample/card-status.yaml) for a Lovelace markdown card that displays the last successful refresh and warns when consecutive failures occur. Replace `VOTRE_PDL` with your PDL in the example entity ID.
 
 > **Note:** Frequent refreshes may be rate-limited by the Urban Solar API. Use the default interval unless necessary.
 
@@ -120,7 +141,7 @@ The **Monthly Production** sensor (`current_month_production`) includes the foll
 | **"Invalid credentials" error** | Verify your email, password, and PDL. Reset your password if needed. |
 | **"Cannot connect" error** | Check your internet connection. The Urban Solar API may be temporarily unavailable. |
 | **No sensors appear** | Ensure the integration setup completed successfully. Check Home Assistant logs for errors. |
-| **Data not updating** | Wait for the next refresh cycle (6 hours by default). Restart Home Assistant to force an update. |
+| **Data not updating** | Press **Force Update**, or wait for the next configured refresh cycle. Check the **Last Update** sensor and Home Assistant logs. |
 
 ### Enable Debug Logging
 
@@ -150,34 +171,26 @@ To diagnose issues, enable debug logging for the integration:
 
 ## Development
 
-### Project Structure
+### Docker Compose
 
-```
-custom_components/urban_solar_energy/
-├── __init__.py          # Integration setup and entry management
-├── api.py              # Urban Solar API client (authentication, GraphQL queries)
-├── const.py            # Constants (domain, configuration keys, update interval)
-├── coordinator.py      # Data update coordinator (caching, periodic refresh)
-├── config_flow.py      # Configuration flow (user input, validation)
-├── sensor.py           # Sensor entities (definitions, value calculations)
-├── manifest.json       # Integration metadata (name, version, etc.)
-└── strings.json        # Localized strings (French)
+A Home Assistant container can be started with the custom component bind-mounted directly from this repository:
 
-tests/
-├── __init__.py          # Test package initialization
-├── conftest.py          # Pytest configuration and global fixtures
-├── README.md            # Test documentation
-├── pytest.ini           # Pytest configuration
-├── fixtures/            # Mock data for testing
-│   ├── urban_solar_response.json    # Complete API response
-│   ├── urban_solar_empty_response.json  # Empty response
-│   └── urban_solar_error_response.json  # Error response
-├── test_api.py          # 38 tests for UrbanSolarClient
-├── test_coordinator.py  # 16 tests for coordinator
-├── test_sensor.py       # 32 tests for sensor entities
-└── test_init.py         # 8 tests for integration initialization
+```bash
+cp .env.example .env
+docker compose up -d
 ```
 
+Open **http://localhost:8123** (or the port set in `HA_PORT`), complete the Home Assistant onboarding if asked, then add **Urban Solar** under **Settings > Devices & Services > Add Integration** with your Urban Solar credentials and PDL.
+
+The persistent configuration is stored in `ha-config/` by default. You can change `HA_CONFIG_PATH` in `.env` to reuse another test configuration. Both `.env` and `ha-config/` are ignored by Git. After changing the integration code, reload the integration or restart the container.
+
+Stop the container with:
+
+```bash
+docker compose down
+```
+
+The `ha-config/` directory is preserved when the container is stopped.
 
 ### Dev Container
 
@@ -189,7 +202,7 @@ This project includes a **Dev Container** configuration for VS Code:
 
 ### Running Tests
 
-The project includes a **comprehensive unit test suite** (94 tests) to validate the integration functionality.
+The project includes a **comprehensive unit test suite** (114 tests) to validate the integration functionality.
 
 1. **Install test dependencies:**
    ```bash

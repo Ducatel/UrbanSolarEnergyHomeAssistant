@@ -225,7 +225,8 @@ class TestConstants:
         from homeassistant.const import Platform
         
         assert Platform.SENSOR in PLATFORMS
-        assert len(PLATFORMS) == 1
+        assert Platform.BUTTON in PLATFORMS
+        assert len(PLATFORMS) == 2
 
     def test_config_keys(self):
         """Test that config keys are correctly defined."""

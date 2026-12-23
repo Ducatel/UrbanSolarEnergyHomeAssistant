@@ -14,5 +14,11 @@ CONF_EMAIL = "email"      # User email for Urban Solar authentication
 CONF_PASSWORD = "password"  # User password for Urban Solar authentication
 CONF_PDL = "pdl"          # Point of Delivery (PDL) identifier
 
-# How often to refresh data from the Urban Solar API (default: every 6 hours)
-UPDATE_INTERVAL = timedelta(hours=6)
+# Scan interval options (expressed in hours)
+CONF_SCAN_INTERVAL_HOURS = "scan_interval_hours"
+DEFAULT_SCAN_INTERVAL_HOURS = 24
+MIN_SCAN_INTERVAL_HOURS = 1
+MAX_SCAN_INTERVAL_HOURS = 168
+
+# Default refresh interval, kept for compatibility with existing callers
+UPDATE_INTERVAL = timedelta(hours=DEFAULT_SCAN_INTERVAL_HOURS)

@@ -19,6 +19,7 @@ from custom_components.urban_solar_energy.coordinator import (
 )
 from custom_components.urban_solar_energy.sensor import (
     DESCRIPTIONS,
+    UrbanSolarLastUpdateSensor,
     UrbanSolarSensor,
     UrbanSolarSensorDescription,
     async_setup_entry,
@@ -334,12 +335,13 @@ class TestAsyncSetupEntry:
         mock_async_add.assert_called_once()
         # Get the entities that were passed
         entities = mock_async_add.call_args[0][0]
-        # Verify that all entities are UrbanSolarSensor instances
-        for entity in entities:
+        # Verify the data sensors and the additional status sensor
+        for entity in entities[:-1]:
             assert isinstance(entity, UrbanSolarSensor)
+        assert isinstance(entities[-1], UrbanSolarLastUpdateSensor)
         
         # Verify the correct number of entities were created
-        assert len(entities) == len(DESCRIPTIONS)
+        assert len(entities) == len(DESCRIPTIONS) + 1
 
     async def test_async_setup_entry_coordinator_not_found(self, mock_hass, mock_entry):
         """Test that setup handles missing coordinator gracefully."""
